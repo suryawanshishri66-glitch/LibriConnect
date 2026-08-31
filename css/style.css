@@ -1,0 +1,136 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+/* Animation Utilities */
+
+.fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+    opacity: 0;
+}
+
+.slide-up {
+    animation: slideUp 0.3s ease-out forwards;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Range Slider Styling */
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: transparent;
+}
+
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 20px;
+    width: 20px;
+    border-radius: 50%;
+    background: #d97706;
+    /* amber-600 */
+    cursor: pointer;
+    margin-top: -8px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 4px;
+    cursor: pointer;
+    background: #e7e5e4;
+    /* stone-200 */
+    border-radius: 2px;
+}
+
+/* Payment Tabs */
+.payment-tab.active {
+    border-color: #d97706;
+    /* amber-600 */
+    background-color: #fffbeb;
+    /* amber-50 */
+    color: #b45309;
+    /* amber-700 */
+}
+
+/* Profile Upload */
+.profile-upload-overlay {
+    background-color: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.profile-img-container:hover .profile-upload-overlay {
+    opacity: 1;
+}
+
+/* Checkout Steps */
+.step-dot {
+    width: 2rem;
+    /* 8 */
+    height: 2rem;
+    /* 8 */
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.875rem;
+    /* sm */
+    font-weight: 600;
+    transition: all 0.3s;
+}
+
+.step-dot.active {
+    background-color: #d97706;
+    /* amber-600 */
+    color: white;
+}
+
+.step-dot.completed {
+    background-color: #059669;
+    /* emerald-600 */
+    color: white;
+}
+
+.step-dot.pending {
+    background-color: #e7e5e4;
+    /* stone-200 */
+    color: #78716c;
+    /* stone-500 */
+}
+
+.step-line {
+    flex-grow: 1;
+    height: 2px;
+    background-color: #e7e5e4;
+    /* stone-200 */
+}
+
+.step-line.completed {
+    background-color: #059669;
+    /* emerald-600 */
+}

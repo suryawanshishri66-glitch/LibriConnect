@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibriConnect - Peer-to-Peer Book Rental</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="bg-stone-50 text-stone-900 min-h-screen pb-20 md:pb-0">
+
+    <nav class="bg-white border-b border-stone-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center gap-2 text-amber-700 cursor-pointer" onclick="navigateTo('browse')">
+                    <i data-lucide="book" class="w-6 h-6"></i>
+                    <span class="font-bold text-xl tracking-tight">LibriConnect</span>
+                </div>
+
+                <!-- Desktop Nav -->
+                <div class="hidden md:flex items-center gap-8">
+                    <button onclick="navigateTo('browse')" id="nav-browse"
+                        class="text-amber-700 font-semibold transition hover:text-amber-600">Browse</button>
+                    <button onclick="navigateTo('communities')" id="nav-communities"
+                        class="text-stone-500 transition hover:text-amber-600">Communities</button>
+                    <button onclick="navigateTo('dashboard')" id="nav-dashboard"
+                        class="text-stone-500 transition hover:text-amber-600">My Books</button>
+                </div>
+
+                <!-- Auth/Profile Section -->
+                <div class="flex items-center gap-4">
+                    <!-- Login Button -->
+                    <button id="nav-login-btn" onclick="navigateTo('login')"
+                        class="bg-stone-900 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-stone-800 transition">
+                        Login
+                    </button>
+
+                    <!-- Profile Section (Hidden by default) -->
+                    <div id="nav-profile-section" class="hidden flex items-center gap-4">
+                        <div class="hidden sm:flex flex-col items-end mr-2">
+                            <span class="text-xs text-stone-400">Wallet</span>
+                            <span id="user-balance-display" class="text-sm font-bold text-emerald-600">$0.00</span>
+                        </div>
+                        <div class="relative group cursor-pointer" onclick="navigateTo('profile')">
+                            <div
+                                class="w-9 h-9 rounded-full bg-amber-100 overflow-hidden border-2 border-stone-100 group-hover:border-amber-300 transition">
+                                <img src="" alt="User" class="w-full h-full object-cover user-avatar-img">
+                            </div>
+                        </div>
+                        <button onclick="logout()" class="text-stone-400 hover:text-red-600 transition">
+                            <i data-lucide="log-out" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div
+            class="md:hidden flex justify-around py-3 bg-stone-50 text-xs border-t border-stone-200 fixed bottom-0 w-full z-50 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+            <button onclick="navigateTo('browse')" class="flex flex-col items-center gap-1 w-full pt-1">
+                <i data-lucide="search" class="w-5 h-5 text-stone-400 nav-icon" id="mob-nav-browse"></i>
+                <span class="text-stone-500">Browse</span>
+            </button>
+            <button onclick="navigateTo('communities')" class="flex flex-col items-center gap-1 w-full pt-1">
+                <i data-lucide="users" class="w-5 h-5 text-stone-400 nav-icon" id="mob-nav-communities"></i>
+                <span class="text-stone-500">Groups</span>
+            </button>
+            <button onclick="navigateTo('dashboard')" class="flex flex-col items-center gap-1 w-full pt-1">
+                <i data-lucide="book-open" class="w-5 h-5 text-stone-400 nav-icon" id="mob-nav-dashboard"></i>
+                <span class="text-stone-500">My Books</span>
+            </button>
+        </div>
+    </nav>
+
+    <main id="app-root" class="max-w-6xl mx-auto px-4 py-8 fade-in"></main>
+
+    <!-- CHECKOUT MODAL (Multi-step) -->
+    <div id="checkout-modal"
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div
+            class="bg-white rounded-2xl max-w-2xl w-full p-0 shadow-2xl slide-up relative overflow-hidden flex flex-col max-h-[90vh]">
+            <!-- Header -->
+            <div class="p-6 border-b border-stone-100 flex justify-between items-center bg-stone-50/50">
+                <h2 class="text-xl font-bold text-stone-800">Checkout</h2>
+                <button onclick="closeModal('checkout-modal')" class="text-stone-400 hover:text-stone-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Steps Indicator -->
+            <div class="px-8 py-4 bg-white">
+                <div class="flex items-center gap-2">
+                    <div class="step-dot active" id="step-dot-1">1</div>
+                    <div class="step-line" id="step-line-1"></div>
+                    <div class="step-dot pending" id="step-dot-2">2</div>
+                    <div class="step-line" id="step-line-2"></div>
+                    <div class="step-dot pending" id="step-dot-3">3</div>
+                </div>
+                <div class="flex justify-between text-xs text-stone-500 mt-2 font-medium">
+                    <span>Duration</span>
+                    <span>Address</span>
+                    <span>Payment</span>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="p-8 overflow-y-auto flex-1">
+                <!-- STEP 1: DURATION -->
+                <div id="checkout-step-1" class="checkout-step">
+                    <div class="flex items-start gap-6">
+                        <img id="checkout-book-cover" src="" class="w-24 h-36 object-cover rounded-lg shadow-md"
+                            alt="Book">
+                        <div class="flex-1">
+                            <h3 id="checkout-book-title" class="font-bold text-xl text-stone-800">Book Title</h3>
+                            <p class="text-stone-500 text-sm mb-4" id="checkout-book-author">Author</p>
+
+                            <div class="bg-amber-50 p-4 rounded-xl mb-6">
+                                <div class="flex justify-between mb-2 text-sm">
+                                    <span class="text-stone-600">Rate per day</span>
+                                    <span id="checkout-price" class="font-semibold text-stone-800">$0.00</span>
+                                </div>
+                                <div class="flex justify-between text-sm text-stone-600">
+                                    <span>Duration</span>
+                                    <span id="checkout-days-preview" class="font-bold">3 Days</span>
+                                </div>
+                                <div
+                                    class="flex justify-between text-sm text-stone-600 mt-2 pt-2 border-t border-amber-200/50">
+                                    <span>Issue Date</span>
+                                    <span id="checkout-issue-date" class="font-medium text-stone-800">-</span>
+                                </div>
+                                <div class="flex justify-between text-sm text-stone-600 mt-1">
+                                    <span>Return Date</span>
+                                    <span id="checkout-return-date" class="font-medium text-stone-800">-</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="block text-sm font-medium text-stone-700 mb-2">Rental Duration</label>
+                        <div class="flex items-center gap-4">
+                            <input type="range" id="checkout-duration" min="1" max="30" value="3"
+                                oninput="updateCheckoutCalculations()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2: ADDRESS -->
+                <div id="checkout-step-2" class="checkout-step hidden">
+                    <h3 class="font-bold text-lg text-stone-800 mb-4">Delivery Address</h3>
+                    <form id="address-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-stone-500 uppercase mb-1">Street Address</label>
+                            <input type="text"
+                                class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:border-amber-500"
+                                placeholder="123 Library Lane">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 uppercase mb-1">City</label>
+                            <input type="text"
+                                class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:border-amber-500"
+                                placeholder="Mumbai">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-stone-500 uppercase mb-1">Pincode</label>
+                            <input type="text"
+                                class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:border-amber-500"
+                                placeholder="400001">
+                        </div>
+                    </form>
+                </div>
+
+                <!-- STEP 3: PAYMENT -->
+                <div id="checkout-step-3" class="checkout-step hidden">
+                    <h3 class="font-bold text-lg text-stone-800 mb-4">Select Payment Method</h3>
+
+                    <div class="flex gap-2 mb-6">
+                        <button onclick="setPaymentMethod('upi')" id="pay-btn-upi"
+                            class="payment-tab flex-1 py-3 border border-stone-200 rounded-lg font-medium text-sm text-stone-600 hover:border-amber-300 active">UPI</button>
+                        <button onclick="setPaymentMethod('card')" id="pay-btn-card"
+                            class="payment-tab flex-1 py-3 border border-stone-200 rounded-lg font-medium text-sm text-stone-600 hover:border-amber-300">Card</button>
+                    </div>
+
+                    <!-- UPI -->
+                    <div id="pay-content-upi" class="text-center py-4">
+                        <div class="bg-white p-4 border border-stone-200 inline-block rounded-xl mb-2">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay" alt="QR"
+                                class="opacity-80">
+                        </div>
+                        <p class="text-sm text-stone-500">Scan via GPay, Paytm, or PhonePe</p>
+                    </div>
+
+                    <!-- Card -->
+                    <div id="pay-content-card" class="hidden">
+                        <div class="space-y-3">
+                            <input type="text" placeholder="Card Number"
+                                class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:border-amber-500">
+                            <div class="flex gap-3">
+                                <input type="text" placeholder="MM/YY"
+                                    class="flex-1 p-3 border border-stone-200 rounded-lg outline-none focus:border-amber-500">
+                                <input type="text" placeholder="CVC"
+                                    class="flex-1 p-3 border border-stone-200 rounded-lg outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-6 border-t border-stone-100 flex justify-between items-center">
+                        <span class="text-stone-500 font-medium">Total Amount</span>
+                        <span id="checkout-total" class="text-2xl font-bold text-stone-800">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Buttons -->
+            <div class="p-6 bg-stone-50 border-t border-stone-200 flex justify-end gap-3">
+                <button onclick="previousStep()" id="btn-back"
+                    class="hidden px-6 py-3 rounded-xl border border-stone-300 text-stone-600 font-bold hover:bg-stone-100">Back</button>
+                <button onclick="nextStep()" id="btn-next"
+                    class="px-8 py-3 rounded-xl bg-stone-900 text-white font-bold hover:bg-stone-800 shadow-lg transition">Next
+                    Step</button>
+                <button onclick="confirmPayment()" id="btn-pay"
+                    class="hidden px-8 py-3 rounded-xl bg-amber-600 text-white font-bold hover:bg-amber-700 shadow-lg shadow-amber-600/20 transition">Pay
+                    Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE COMMUNITY MODAL -->
+    <div id="community-modal"
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl slide-up">
+            <h2 class="text-xl font-bold text-stone-800 mb-4">Create Community</h2>
+            <form onsubmit="handleCreateCommunity(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Community Name</label>
+                    <input type="text" id="comm-name" required
+                        class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Description</label>
+                    <textarea id="comm-desc" required rows="3"
+                        class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="button" onclick="closeModal('community-modal')"
+                        class="flex-1 py-3 border border-stone-300 rounded-xl font-bold text-stone-600 hover:bg-stone-50">Cancel</button>
+                    <button type="submit"
+                        class="flex-1 py-3 bg-stone-900 text-white rounded-xl font-bold hover:bg-stone-800">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LIST BOOK MODAL -->
+    <div id="list-book-modal"
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl slide-up overflow-y-auto max-h-[90vh]">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-stone-800">List Your Book</h2>
+                <button onclick="closeModal('list-book-modal')" class="text-stone-400 hover:text-stone-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleListBook(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Book Title</label>
+                    <input type="text" id="list-title" required
+                        class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500"
+                        placeholder="e.g. The Hobbit">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Author</label>
+                        <input type="text" id="list-author" required
+                            class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500"
+                            placeholder="J.R.R. Tolkien">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Category</label>
+                        <select id="list-category"
+                            class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500 bg-white">
+                            <option>Fiction</option>
+                            <option>Non-Fiction</option>
+                            <option>Sci-Fi</option>
+                            <option>Biography</option>
+                            <option>Self-Help</option>
+                            <option>Classic</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Rate (₹/day)</label>
+                        <input type="number" id="list-rate" required min="1"
+                            class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500"
+                            placeholder="20">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Late Fee (₹/day)</label>
+                        <input type="number" id="list-fee" required min="0"
+                            class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500"
+                            placeholder="50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Cover Image URL</label>
+                    <input type="url" id="list-cover" required
+                        class="w-full p-3 border border-stone-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500"
+                        placeholder="https://...">
+                    <p class="text-xs text-stone-400 mt-1">Paste a valid image URL.</p>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-4 mt-2 bg-stone-900 text-white rounded-xl font-bold hover:bg-stone-800 shadow-lg transition">
+                    List Book ✨
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+
+    <div id="return-modal"
+        class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl slide-up relative">
+            <button onclick="closeModal('return-modal')"
+                class="absolute top-4 right-4 text-stone-400 hover:text-stone-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <h2 id="return-modal-title" class="text-xl font-bold text-stone-800 mb-2">Return Book</h2>
+            <p class="text-stone-500 text-sm mb-6">Confirm the condition and date of return.</p>
+
+            <div class="mb-6">
+                <label class="block text-sm font-medium text-stone-700 mb-2">Simulate Return Date</label>
+                <input type="date" id="return-date-picker"
+                    class="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
+                    onchange="calculateReturnFees()">
+                <p id="original-due-date-display" class="text-xs text-stone-400 mt-2">Original Due Date: -</p>
+            </div>
+
+            <div id="late-fee-alert" class="hidden bg-red-50 border border-red-100 p-4 rounded-xl mb-6">
+                <div class="flex items-start gap-3">
+                    <div class="text-red-600 mt-1"><i data-lucide="alert-circle" class="w-5 h-5"></i></div>
+                    <div>
+                        <h4 class="font-bold text-red-700">Late Return Detected</h4>
+                        <p id="late-days-text" class="text-red-600 text-sm mt-1">You are X days overdue.</p>
+                        <div id="late-fee-amount" class="mt-2 text-lg font-bold text-red-700">+ $0.00 Fee</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="on-time-alert"
+                class="bg-emerald-50 border border-emerald-100 p-4 rounded-xl mb-6 flex items-center gap-3">
+                <div class="text-emerald-600"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>
+                <span class="text-emerald-700 font-medium">Returning on time. No extra fees.</span>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeModal('return-modal')"
+                    class="flex-1 py-3 rounded-xl border border-stone-300 text-stone-600 font-medium hover:bg-stone-50 transition">Cancel</button>
+                <button onclick="confirmReturn()"
+                    class="flex-1 py-3 rounded-xl bg-stone-900 text-white font-bold hover:bg-stone-800 transition">Confirm
+                    Return</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast"
+        class="hidden fixed bottom-20 md:bottom-8 right-4 md:right-8 px-6 py-4 rounded-xl shadow-2xl text-white font-medium z-50 transform transition-all duration-300 translate-y-10 opacity-0">
+    </div>
+
+    <script src="js/auth.js"></script>
+    <script src="js/script.js"></script>
+</body>
+
+</html>
